@@ -1,0 +1,52 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.x
+          cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: '@vxconsulting'
+
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+      # Publish to npm registry (includes dist via "files" in package.json)
+      - run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Create GitHub release
+      - name: Create GitHub release
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "See [CHANGELOG.md](https://github.com/VXConsulting/dev-infrastructure/blob/main/CHANGELOG.md) for details."
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Update release branch with dist/ for GitHub install
+      - name: Update release branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # Create or checkout release branch
+          git checkout -B release
+
+          # Force add dist/ (ignored in .gitignore but needed for GitHub install)
+          git add -f dist/
+          git commit -m "🔖 chore(release): update dist for $GITHUB_REF_NAME" || echo "No changes to commit"
+
+          # Force push to release branch
+          git push -f origin release

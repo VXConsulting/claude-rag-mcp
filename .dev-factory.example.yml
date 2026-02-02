@@ -1,0 +1,40 @@
+# Dev Factory Configuration
+# Copy to .dev-factory.yml and customize for your project.
+# Local overrides go in .dev-factory.local.yml (gitignored).
+
+version: 1
+
+# Provider routing configuration
+providers:
+  # Default provider for all tiers: bedrock | claude-api | gemini | mistral
+  default: bedrock
+
+  # AWS Bedrock settings (required if default is bedrock)
+  bedrock:
+    region: us-east-1
+    # profile: my-aws-profile  # optional, uses AWS_PROFILE env var
+
+  # Override provider for specific tiers
+  # overrides:
+  #   tier-1: mistral      # lightweight tasks
+  #   tier-2: mistral      # code review
+  #   tier-3: claude-api   # standard tasks
+  #   tier-4: claude-api   # complex tasks
+
+# Quality gates
+quality:
+  preCommit:
+    lint: true
+    typeCheck: true
+  prePush:
+    tests: required        # required | recommended | off
+    coverageMin: 80        # 0-100, minimum coverage percentage
+  security:
+    noSecrets: true
+    dependencyAudit: weekly  # daily | weekly | off
+
+# Project conventions
+conventions:
+  commits: conventional    # commit message style
+  testFramework: vitest    # test framework name
+  language: typescript     # primary language
